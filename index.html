@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valentine Field 3D</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Pacifico', cursive;
+      overflow: hidden;
+      background: #000;
+      cursor: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100vh;
+    }
+
+    #tvScreen {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+      background: radial-gradient(circle at top, #ffb3c6, #ff4d6d);
+      cursor: default;
+    }
+
+    #tvScreen.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .card {
+      position: relative;
+      background: rgba(255,255,255,0.95);
+      padding: 40px 50px;
+      border-radius: 25px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+      text-align: center;
+      z-index: 10;
+      max-width: 500px;
+      font-family: 'Comic Sans MS', 'Arial', sans-serif;
+    }
+
+    h1 {
+      color: #ff1e56;
+      font-size: 32px;
+      margin-bottom: 30px;
+      font-family: 'Comic Sans MS', 'Arial', sans-serif;
+    }
+
+    .button-container {
+      position: relative;
+      height: 80px;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 15px 35px;
+      font-size: 20px;
+      border: none;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin: 12px;
+      font-weight: bold;
+      font-family: 'Comic Sans MS', 'Arial', sans-serif;
+    }
+
+    #yesBtn {
+      background: linear-gradient(135deg, #ff1e56, #ffac41);
+      color: white;
+    }
+
+    #yesBtn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 10px 25px rgba(255, 30, 86, 0.4);
+    }
+
+    #noBtn {
+      background: #444;
+      color: white;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: all 0.15s ease;
+    }
+
+    .heart {
+      position: absolute;
+      font-size: 48px;
+      cursor: pointer;
+      animation: floatUp linear infinite;
+      user-select: none;
+      z-index: 5;
+    }
+
+    .burn {
+      animation: burn 0.6s forwards;
+    }
+
+    @keyframes floatUp {
+      from {
+        transform: translateY(100vh) scale(0.6) rotate(0deg);
+        opacity: 0.9;
+      }
+      to {
+        transform: translateY(-100px) scale(1) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes burn {
+      0% {
+        filter: brightness(1) drop-shadow(0 0 0 orange);
+        transform: scale(1);
+      }
+      25% {
+        filter: brightness(1.5) drop-shadow(0 0 10px orange) drop-shadow(0 0 20px red);
+        transform: scale(1.3);
+      }
+      50% {
+        filter: brightness(2) drop-shadow(0 0 20px orange) drop-shadow(0 0 40px red) drop-shadow(0 0 60px yellow);
+        transform: scale(1.6);
+      }
+      75% {
+        filter: brightness(1.5) drop-shadow(0 0 15px orange) drop-shadow(0 0 30px red);
+        transform: scale(1.2);
+      }
+      100% {
+        filter: brightness(0);
+        transform: scale(0);
+        opacity: 0;
+      }
+    }
+
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #ff1e56;
+      animation: confettiFall 3s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    #closeTV {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'Pacifico', cursive;
+      font-size: 16px;
+      z-index: 1001;
+    }
+
+    #closeTV:hover {
+      background: rgba(0,0,0,0.9);
+    }
+
+    #instructions {
+      display: none;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 3px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 50;
+      box-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+    }
+
+    #interactPrompt {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 105, 180, 0.95);
+      color: white;
+      padding: 20px 40px;
+      border-radius: 15px;
+      font-size: 18px;
+      z-index: 100;
+      display: none;
+      font-family: 'Pacifico', cursive;
+      box-shadow: 0 5px 20px rgba(255, 30, 86, 0.5);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.05); }
+    }
+
+    #characterInteract {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 192, 203, 0.95);
+      color: #ff1e56;
+      padding: 20px;
+      border-radius: 15px;
+      font-size: 16px;
+      z-index: 100;
+      display: none;
+      font-family: 'Pacifico', cursive;
+      box-shadow: 0 5px 20px rgba(255, 30, 86, 0.5);
+      text-align: center;
+    }
+
+    #characterInteract button {
+      margin: 10px 5px 0 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'Pacifico', cursive;
+      transition: transform 0.2s;
+    }
+
+    #characterInteract button:hover {
+      transform: scale(1.1);
+    }
+
+    #slapBtn {
+      background: #ff4d6d;
+      color: white;
+    }
+
+    #kissBtn {
+      background: #ff69b4;
+      color: white;
+    }
+
+    #loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      z-index: 10000;
+      font-family: 'Pacifico', cursive;
+      color: #ff1e56;
+      font-size: 32px;
+    }
+
+    #loading.hidden {
+      display: none;
+    }
+
+    .spinner {
+      margin-top: 20px;
+      font-size: 48px;
+      animation: spin 2s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    Laddar Valentine Field...
+    <div class="spinner">🌹</div>
+  </div>
+
+  <div id="gameCanvas"></div>
+  
+  <div id="crosshair"></div>
+  
+  <div id="instructions">
+    WASD - Gå runt 💕<br>
+    Mus - Titta runt 👀<br>
+    E - Interagera med TV 📺<br>
+    <br>
+    Hitta TV:n i blomsterfältet! 🌸
+  </div>
+
+  <div id="interactPrompt">Tryck E för att titta på TV 💖</div>
+  
+  <div id="characterInteract">
+    Vad vill du göra?<br>
+    <button id="slapBtn">👋 Örfil (Q)</button>
+    <button id="kissBtn">💋 Puss (F)</button>
+  </div>
+
+  <div id="tvScreen">
+    <button id="closeTV">ESC - Stäng</button>
+    <div class="card">
+      <h1>Vill du vara min Valentine? 💕</h1>
+      <div class="button-container">
+        <button id="yesBtn">Såklart jag vill! 💖</button>
+        <button id="noBtn">Nej</button>
+      </div>
+      <div id="message"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Three.js setup
+    let scene, camera, renderer;
+    let flowers = [];
+    let tvMesh, tvPosition;
+    const clock = new THREE.Clock();
+    
+    // Kontroller
+    const keys = {
+      w: false,
+      a: false,
+      s: false,
+      d: false,
+      e: false,
+      q: false,
+      f: false
+    };
+
+    let yaw = 0;
+    let pitch = 0;
+    let velocity = new THREE.Vector3();
+    const speed = 25;
+    const damping = 0.9;
+    
+    let characterMesh;
+    let characterVelocity = new THREE.Vector3();
+    const characterSpeed = 10;
+    let isAnimatingSlap = false;
+    let isAnimatingKiss = false;
+
+    // Init
+    function init() {
+      // Scene
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb); // Blå himmel
+      scene.fog = new THREE.Fog(0xc0d8e8, 100, 300);
+
+      // Camera (första person)
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 500);
+      camera.position.set(0, 2, 0);
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.getElementById('gameCanvas').appendChild(renderer.domElement);
+
+      // Ljus
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff5e6, 0.8);
+      sunLight.position.set(50, 50, 50);
+      sunLight.castShadow = true;
+      sunLight.shadow.camera.left = -100;
+      sunLight.shadow.camera.right = 100;
+      sunLight.shadow.camera.top = 100;
+      sunLight.shadow.camera.bottom = -100;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      scene.add(sunLight);
+
+      // Gräs mark (ser oändlig ut)
+      const groundGeometry = new THREE.PlaneGeometry(500, 500);
+      const groundMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x90ee90,
+        roughness: 0.9
+      });
+      const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // TV position (långt bort)
+      tvPosition = new THREE.Vector3(0, 0, -80);
+      createTV();
+      
+      // Lägg till extra objekt
+      createCats();
+      createPiano();
+      createClouds();
+      createCharacter();
+
+      // Skapa massa blommor och rosor
+      createFlowers();
+
+      // Event listeners
+      document.addEventListener('keydown', onKeyDown);
+      document.addEventListener('keyup', onKeyUp);
+      document.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('resize', onWindowResize);
+
+      // Lås muspekaren automatiskt
+      setTimeout(() => {
+        renderer.domElement.requestPointerLock();
+        document.getElementById('loading').classList.add('hidden');
+      }, 1000);
+
+      document.addEventListener('click', () => {
+        if (document.pointerLockElement !== renderer.domElement) {
+          renderer.domElement.requestPointerLock();
+        }
+      });
+
+      // Lyssna på pointer lock changes
+      document.addEventListener('pointerlockchange', () => {
+        if (document.pointerLockElement === renderer.domElement) {
+          console.log('Pointer locked - mouse look active');
+        }
+      });
+
+      animate();
+    }
+
+    function createTV() {
+      // Snygg TV-bänk med detaljer
+      const standGeometry = new THREE.BoxGeometry(3.5, 0.8, 1.2);
+      const standMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x4a2511,
+        roughness: 0.5,
+        metalness: 0.1
+      });
+      const stand = new THREE.Mesh(standGeometry, standMaterial);
+      stand.position.set(tvPosition.x, 0.4, tvPosition.z);
+      stand.castShadow = true;
+      scene.add(stand);
+
+      // Detaljer på TV-bänken (lådor)
+      const drawerGeometry = new THREE.BoxGeometry(1, 0.15, 0.8);
+      const drawerMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x3a1d0f,
+        roughness: 0.6
+      });
+      
+      const drawer1 = new THREE.Mesh(drawerGeometry, drawerMaterial);
+      drawer1.position.set(tvPosition.x - 1, 0.5, tvPosition.z);
+      scene.add(drawer1);
+      
+      const drawer2 = new THREE.Mesh(drawerGeometry, drawerMaterial);
+      drawer2.position.set(tvPosition.x + 1, 0.5, tvPosition.z);
+      scene.add(drawer2);
+
+      // Ben på TV-bänken
+      const legGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.7);
+      const legMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x2d1607,
+        roughness: 0.7
+      });
+      
+      const legPositions = [
+        [-1.5, 0.35, -0.5],
+        [1.5, 0.35, -0.5],
+        [-1.5, 0.35, 0.5],
+        [1.5, 0.35, 0.5]
+      ];
+      
+      legPositions.forEach(pos => {
+        const leg = new THREE.Mesh(legGeometry, legMaterial);
+        leg.position.set(tvPosition.x + pos[0], pos[1], tvPosition.z + pos[2]);
+        leg.castShadow = true;
+        scene.add(leg);
+      });
+
+      // TV
+      const tvGeometry = new THREE.BoxGeometry(4, 2.5, 0.2);
+      const tvMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x0a0a0a,
+        roughness: 0.2,
+        metalness: 0.9
+      });
+      tvMesh = new THREE.Mesh(tvGeometry, tvMaterial);
+      tvMesh.position.set(tvPosition.x, 2.2, tvPosition.z);
+      tvMesh.castShadow = true;
+      scene.add(tvMesh);
+
+      // TV ram (silver kant)
+      const frameGeometry = new THREE.BoxGeometry(4.1, 2.6, 0.15);
+      const frameMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0xc0c0c0,
+        roughness: 0.3,
+        metalness: 0.8
+      });
+      const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+      frame.position.set(tvPosition.x, 2.2, tvPosition.z - 0.025);
+      scene.add(frame);
+
+      // TV-skärm med hjärta
+      const screenGeometry = new THREE.PlaneGeometry(3.6, 2.2);
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      
+      // Rita hjärta och text på canvas
+      const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+      gradient.addColorStop(0, '#ff6b9d');
+      gradient.addColorStop(1, '#c44569');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 512, 512);
+      
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 60px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Valentine', 256, 180);
+      
+      ctx.font = '150px Arial';
+      ctx.fillText('❤️', 256, 320);
+      
+      const screenTexture = new THREE.CanvasTexture(canvas);
+      const screenMaterial = new THREE.MeshBasicMaterial({ 
+        map: screenTexture
+      });
+      const screen = new THREE.Mesh(screenGeometry, screenMaterial);
+      screen.position.set(tvPosition.x, 2.2, tvPosition.z + 0.11);
+      scene.add(screen);
+
+      // Ljus från TV:n
+      const tvLight = new THREE.PointLight(0xff1e56, 2, 20);
+      tvLight.position.set(tvPosition.x, 2.5, tvPosition.z + 1);
+      scene.add(tvLight);
+    }
+
+    function createCat(x, z, color) {
+      const catGroup = new THREE.Group();
+      
+      // Kropp
+      const bodyGeometry = new THREE.BoxGeometry(0.6, 0.4, 0.9);
+      const bodyMaterial = new THREE.MeshStandardMaterial({ color: color });
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.position.y = 0.3;
+      body.castShadow = true;
+      catGroup.add(body);
+      
+      // Huvud
+      const headGeometry = new THREE.BoxGeometry(0.5, 0.4, 0.45);
+      const head = new THREE.Mesh(headGeometry, bodyMaterial);
+      head.position.set(0, 0.5, -0.5);
+      head.castShadow = true;
+      catGroup.add(head);
+      
+      // Öron
+      const earGeometry = new THREE.ConeGeometry(0.12, 0.25, 4);
+      const leftEar = new THREE.Mesh(earGeometry, bodyMaterial);
+      leftEar.position.set(-0.15, 0.75, -0.5);
+      leftEar.castShadow = true;
+      catGroup.add(leftEar);
+      
+      const rightEar = new THREE.Mesh(earGeometry, bodyMaterial);
+      rightEar.position.set(0.15, 0.75, -0.5);
+      rightEar.castShadow = true;
+      catGroup.add(rightEar);
+      
+      // Ögon
+      const eyeGeometry = new THREE.SphereGeometry(0.08, 8, 8);
+      const eyeMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+      leftEye.position.set(-0.12, 0.55, -0.73);
+      catGroup.add(leftEye);
+      
+      const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+      rightEye.position.set(0.12, 0.55, -0.73);
+      catGroup.add(rightEye);
+      
+      // Pupiller
+      const pupilGeometry = new THREE.SphereGeometry(0.04, 8, 8);
+      const pupilMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
+      const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+      leftPupil.position.set(-0.12, 0.55, -0.76);
+      catGroup.add(leftPupil);
+      
+      const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+      rightPupil.position.set(0.12, 0.55, -0.76);
+      catGroup.add(rightPupil);
+      
+      // Svans
+      const tailGeometry = new THREE.CylinderGeometry(0.06, 0.04, 1.2);
+      const tail = new THREE.Mesh(tailGeometry, bodyMaterial);
+      tail.position.set(0, 0.5, 0.6);
+      tail.rotation.x = Math.PI / 4;
+      tail.castShadow = true;
+      catGroup.add(tail);
+      
+      // Ben
+      const legGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.3);
+      const positions = [
+        [-0.2, 0.15, -0.3],
+        [0.2, 0.15, -0.3],
+        [-0.2, 0.15, 0.3],
+        [0.2, 0.15, 0.3]
+      ];
+      positions.forEach(pos => {
+        const leg = new THREE.Mesh(legGeometry, bodyMaterial);
+        leg.position.set(pos[0], pos[1], pos[2]);
+        leg.castShadow = true;
+        catGroup.add(leg);
+      });
+      
+      catGroup.position.set(x, 0, z);
+      scene.add(catGroup);
+      flowers.push(catGroup); // Lägg till för animation
+    }
+
+    function createCats() {
+      // Skapa flera katter på olika platser
+      createCat(20, -40, 0xff8c00); // Orange katt
+      createCat(-15, -50, 0x000000); // Svart katt
+      createCat(25, -70, 0xffffff); // Vit katt
+      createCat(-25, -30, 0x8b4513); // Brun katt
+      createCat(10, 15, 0xd3d3d3); // Grå katt
+    }
+
+    function createPiano() {
+      const pianoGroup = new THREE.Group();
+      
+      // Piano kropp
+      const bodyGeometry = new THREE.BoxGeometry(3, 1.2, 1.5);
+      const bodyMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0x000000,
+        roughness: 0.3,
+        metalness: 0.7
+      });
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.position.y = 0.6;
+      body.castShadow = true;
+      pianoGroup.add(body);
+      
+      // Piano lock
+      const lidGeometry = new THREE.BoxGeometry(3, 0.1, 1.5);
+      const lid = new THREE.Mesh(lidGeometry, bodyMaterial);
+      lid.position.set(0, 1.25, 0);
+      lid.rotation.x = -Math.PI / 6;
+      lid.castShadow = true;
+      pianoGroup.add(lid);
+      
+      // Tangenter (vita)
+      const whiteKeyGeometry = new THREE.BoxGeometry(0.15, 0.05, 0.6);
+      const whiteKeyMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      
+      for (let i = 0; i < 14; i++) {
+        const key = new THREE.Mesh(whiteKeyGeometry, whiteKeyMaterial);
+        key.position.set(-1.3 + i * 0.2, 0.63, 0.2);
+        key.castShadow = true;
+        pianoGroup.add(key);
+      }
+      
+      // Tangenter (svarta)
+      const blackKeyGeometry = new THREE.BoxGeometry(0.1, 0.08, 0.35);
+      const blackKeyMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
+      
+      const blackKeyPositions = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12];
+      blackKeyPositions.forEach(i => {
+        const key = new THREE.Mesh(blackKeyGeometry, blackKeyMaterial);
+        key.position.set(-1.2 + i * 0.2, 0.68, 0.05);
+        key.castShadow = true;
+        pianoGroup.add(key);
+      });
+      
+      // Piano ben
+      const legGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.6);
+      const legMaterial = new THREE.MeshStandardMaterial({ color: 0x000000 });
+      
+      const legPositions = [
+        [-1.2, 0.3, -0.6],
+        [1.2, 0.3, -0.6],
+        [-1.2, 0.3, 0.6],
+        [1.2, 0.3, 0.6]
+      ];
+      
+      legPositions.forEach(pos => {
+        const leg = new THREE.Mesh(legGeometry, legMaterial);
+        leg.position.set(pos[0], pos[1], pos[2]);
+        leg.castShadow = true;
+        pianoGroup.add(leg);
+      });
+      
+      // Pall
+      const stoolGeometry = new THREE.CylinderGeometry(0.4, 0.35, 0.5);
+      const stoolMaterial = new THREE.MeshStandardMaterial({ color: 0x4a2511 });
+      const stool = new THREE.Mesh(stoolGeometry, stoolMaterial);
+      stool.position.set(0, 0.25, 2);
+      stool.castShadow = true;
+      pianoGroup.add(stool);
+      
+      pianoGroup.position.set(35, 0, -45);
+      pianoGroup.rotation.y = -Math.PI / 4;
+      scene.add(pianoGroup);
+    }
+
+    function createClouds() {
+      // Skapa flera moln på himlen
+      const cloudPositions = [
+        [50, 30, -100],
+        [-70, 35, -80],
+        [40, 25, 50],
+        [-50, 40, 80],
+        [80, 32, -50]
+      ];
+      
+      cloudPositions.forEach(pos => {
+        const cloudGroup = new THREE.Group();
+        
+        // Skapa moln av flera sfärer
+        const cloudMaterial = new THREE.MeshStandardMaterial({ 
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.9
+        });
+        
+        for (let i = 0; i < 5; i++) {
+          const radius = Math.random() * 3 + 2;
+          const sphere = new THREE.Mesh(
+            new THREE.SphereGeometry(radius, 16, 16),
+            cloudMaterial
+          );
+          sphere.position.set(
+            (Math.random() - 0.5) * 8,
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 8
+          );
+          cloudGroup.add(sphere);
+        }
+        
+        cloudGroup.position.set(pos[0], pos[1], pos[2]);
+        scene.add(cloudGroup);
+      });
+    }
+
+    function createCharacter() {
+      characterMesh = new THREE.Group();
+      
+      // Kropp (svart t-shirt)
+      const bodyGeometry = new THREE.BoxGeometry(0.8, 1.2, 0.4);
+      const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.position.y = 1.2;
+      body.castShadow = true;
+      characterMesh.add(body);
+      
+      // Huvud med bild som textur
+      const headGeometry = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+      
+      // Ladda bilden som textur
+      const textureLoader = new THREE.TextureLoader();
+      const faceTexture = textureLoader.load('./images/face.png');
+      
+      // Skapa material för ansiktet
+      const faceMaterial = new THREE.MeshStandardMaterial({ 
+        map: faceTexture
+      });
+      
+      // Sidor material (hudton)
+      const sideMaterial = new THREE.MeshStandardMaterial({ color: 0xd4a574 });
+      
+      // Array av material för kubens olika sidor
+      const materials = [
+        sideMaterial,  // höger
+        sideMaterial,  // vänster
+        sideMaterial,  // topp
+        sideMaterial,  // botten
+        faceMaterial,  // fram (ansiktet)
+        sideMaterial   // bak
+      ];
+      
+      const head = new THREE.Mesh(headGeometry, materials);
+      head.position.y = 2.1;
+      head.castShadow = true;
+      characterMesh.add(head);
+      
+      // Armar
+      const armGeometry = new THREE.BoxGeometry(0.2, 0.9, 0.2);
+      const armMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      
+      const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+      leftArm.position.set(-0.5, 1.0, 0);
+      leftArm.castShadow = true;
+      characterMesh.add(leftArm);
+      characterMesh.leftArm = leftArm;
+      
+      const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+      rightArm.position.set(0.5, 1.0, 0);
+      rightArm.castShadow = true;
+      characterMesh.add(rightArm);
+      characterMesh.rightArm = rightArm;
+      
+      // Händer
+      const handGeometry = new THREE.SphereGeometry(0.12, 8, 8);
+      const handMaterial = new THREE.MeshStandardMaterial({ color: 0xd4a574 });
+      
+      const leftHand = new THREE.Mesh(handGeometry, handMaterial);
+      leftHand.position.set(-0.5, 0.5, 0);
+      leftHand.castShadow = true;
+      characterMesh.add(leftHand);
+      characterMesh.leftHand = leftHand;
+      
+      const rightHand = new THREE.Mesh(handGeometry, handMaterial);
+      rightHand.position.set(0.5, 0.5, 0);
+      rightHand.castShadow = true;
+      characterMesh.add(rightHand);
+      characterMesh.rightHand = rightHand;
+      
+      // Ben
+      const legGeometry = new THREE.BoxGeometry(0.25, 0.9, 0.25);
+      const legMaterial = new THREE.MeshStandardMaterial({ color: 0x2c2c5c });
+      
+      const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+      leftLeg.position.set(-0.2, 0.15, 0);
+      leftLeg.castShadow = true;
+      characterMesh.add(leftLeg);
+      
+      const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+      rightLeg.position.set(0.2, 0.15, 0);
+      rightLeg.castShadow = true;
+      characterMesh.add(rightLeg);
+      
+      // Halsband (guldkedja)
+      const necklaceGeometry = new THREE.TorusGeometry(0.18, 0.02, 8, 16);
+      const necklaceMaterial = new THREE.MeshStandardMaterial({ 
+        color: 0xffd700,
+        metalness: 0.8,
+        roughness: 0.2
+      });
+      const necklace = new THREE.Mesh(necklaceGeometry, necklaceMaterial);
+      necklace.position.set(0, 1.75, 0);
+      necklace.rotation.x = Math.PI / 2;
+      characterMesh.add(necklace);
+      
+      // Starta karaktären bakom spelaren
+      characterMesh.position.set(0, 0, 30);
+      characterMesh.head = head;
+      
+      scene.add(characterMesh);
+    }
+
+    function createFlower(x, z, type) {
+      const group = new THREE.Group();
+      
+      if (type === 'rose') {
+        // Stam
+        const stemGeometry = new THREE.CylinderGeometry(0.02, 0.02, 0.8);
+        const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x228b22 });
+        const stem = new THREE.Mesh(stemGeometry, stemMaterial);
+        stem.position.y = 0.4;
+        group.add(stem);
+
+        // Ros (flera lager)
+        const roseColors = [0xff1e56, 0xff4d7d, 0xff6b9d];
+        for (let i = 0; i < 3; i++) {
+          const petalGeometry = new THREE.SphereGeometry(0.15 - i * 0.03, 8, 8);
+          const petalMaterial = new THREE.MeshStandardMaterial({ 
+            color: roseColors[i],
+            roughness: 0.7
+          });
+          const petal = new THREE.Mesh(petalGeometry, petalMaterial);
+          petal.position.y = 0.8 + i * 0.05;
+          petal.scale.y = 0.6;
+          group.add(petal);
+        }
+
+        // Blad
+        const leafGeometry = new THREE.SphereGeometry(0.1, 6, 6);
+        const leafMaterial = new THREE.MeshStandardMaterial({ color: 0x2d8b2d });
+        for (let i = 0; i < 2; i++) {
+          const leaf = new THREE.Mesh(leafGeometry, leafMaterial);
+          leaf.position.set(
+            (i === 0 ? -0.1 : 0.1),
+            0.3 + i * 0.1,
+            0
+          );
+          leaf.scale.set(1.5, 0.3, 0.5);
+          leaf.rotation.z = (i === 0 ? -0.5 : 0.5);
+          group.add(leaf);
+        }
+      } else {
+        // Vanlig blomma
+        const stemGeometry = new THREE.CylinderGeometry(0.015, 0.015, 0.5);
+        const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x32cd32 });
+        const stem = new THREE.Mesh(stemGeometry, stemMaterial);
+        stem.position.y = 0.25;
+        group.add(stem);
+
+        // Blomma huvud
+        const flowerColors = [0xffc0cb, 0xffb6c1, 0xff69b4, 0xff1493, 0xffd700, 0xffa500];
+        const color = flowerColors[Math.floor(Math.random() * flowerColors.length)];
+        
+        for (let i = 0; i < 6; i++) {
+          const petalGeometry = new THREE.SphereGeometry(0.08, 6, 6);
+          const petalMaterial = new THREE.MeshStandardMaterial({ 
+            color: color,
+            roughness: 0.6
+          });
+          const petal = new THREE.Mesh(petalGeometry, petalMaterial);
+          const angle = (Math.PI * 2 / 6) * i;
+          petal.position.set(
+            Math.cos(angle) * 0.1,
+            0.5,
+            Math.sin(angle) * 0.1
+          );
+          petal.scale.set(1, 0.5, 1);
+          group.add(petal);
+        }
+
+        // Centrum
+        const centerGeometry = new THREE.SphereGeometry(0.05, 6, 6);
+        const centerMaterial = new THREE.MeshStandardMaterial({ color: 0xffd700 });
+        const center = new THREE.Mesh(centerGeometry, centerMaterial);
+        center.position.y = 0.5;
+        group.add(center);
+      }
+
+      group.position.set(x, 0, z);
+      group.castShadow = true;
+      scene.add(group);
+      flowers.push(group);
+    }
+
+    function createFlowers() {
+      // Skapa heltäckande blommor på marken
+      const groundFlowerCount = 3000;
+      const range = 240; // Större område för oändlig känsla
+      
+      for (let i = 0; i < groundFlowerCount; i++) {
+        const x = (Math.random() - 0.5) * range * 2;
+        const z = (Math.random() - 0.5) * range * 2;
+        
+        // Undvik att placera blommor för nära TV:n
+        const distToTV = Math.sqrt(Math.pow(x - tvPosition.x, 2) + Math.pow(z - tvPosition.z, 2));
+        if (distToTV < 8) continue;
+        
+        // Mest vanliga blommor, några rosor
+        const type = Math.random() < 0.25 ? 'rose' : 'flower';
+        createFlower(x, z, type);
+      }
+
+      // Extra rosor nära TV:n som en cirkel
+      const roseCircleCount = 24;
+      const radius = 12;
+      for (let i = 0; i < roseCircleCount; i++) {
+        const angle = (Math.PI * 2 / roseCircleCount) * i;
+        const x = tvPosition.x + Math.cos(angle) * radius;
+        const z = tvPosition.z + Math.sin(angle) * radius;
+        createFlower(x, z, 'rose');
+      }
+      
+      // Extra blommor runt spelaren (start position)
+      for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 20 + 5;
+        const x = Math.cos(angle) * distance;
+        const z = Math.sin(angle) * distance;
+        createFlower(x, z, Math.random() < 0.3 ? 'rose' : 'flower');
+      }
+    }
+
+    function onKeyDown(event) {
+      const key = event.key.toLowerCase();
+      if (keys.hasOwnProperty(key)) {
+        keys[key] = true;
+      }
+      if (key === 'escape') {
+        closeTVScreen();
+      }
+    }
+
+    function onKeyUp(event) {
+      const key = event.key.toLowerCase();
+      if (keys.hasOwnProperty(key)) {
+        keys[key] = false;
+      }
+    }
+
+    function onMouseMove(event) {
+      if (document.pointerLockElement === renderer.domElement) {
+        const sensitivity = 0.003;
+        
+        yaw -= event.movementX * sensitivity;
+        pitch -= event.movementY * sensitivity;
+        pitch = Math.max(-Math.PI / 2 + 0.1, Math.min(Math.PI / 2 - 0.1, pitch));
+      }
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function updatePlayer(delta) {
+      // Rörelse
+      const direction = new THREE.Vector3();
+      const forward = new THREE.Vector3(
+        -Math.sin(yaw),
+        0,
+        -Math.cos(yaw)
+      );
+      const right = new THREE.Vector3(
+        Math.cos(yaw),
+        0,
+        -Math.sin(yaw)
+      );
+
+      if (keys.w) direction.add(forward);
+      if (keys.s) direction.sub(forward);
+      if (keys.d) direction.add(right);
+      if (keys.a) direction.sub(right);
+
+      if (direction.length() > 0) {
+        direction.normalize();
+        velocity.add(direction.multiplyScalar(speed * delta));
+      }
+
+      velocity.multiplyScalar(damping);
+      camera.position.add(velocity.clone().multiplyScalar(delta));
+
+      // Håll kameran på markplanet
+      camera.position.y = 2;
+
+      // Uppdatera kamera rotation
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+
+      // Uppdatera karaktär - följ spelaren långsamt
+      if (characterMesh && !isAnimatingSlap && !isAnimatingKiss) {
+        const toPlayer = new THREE.Vector3();
+        toPlayer.subVectors(camera.position, characterMesh.position);
+        toPlayer.y = 0;
+        
+        const distance = toPlayer.length();
+        
+        // Håll ett litet avstånd
+        if (distance > 3) {
+          toPlayer.normalize();
+          characterVelocity.add(toPlayer.multiplyScalar(characterSpeed * delta));
+          characterVelocity.multiplyScalar(0.95);
+          
+          characterMesh.position.add(characterVelocity.clone().multiplyScalar(delta));
+          
+          // Få karaktären att titta mot spelaren
+          const angle = Math.atan2(
+            camera.position.x - characterMesh.position.x,
+            camera.position.z - characterMesh.position.z
+          );
+          characterMesh.rotation.y = angle;
+        }
+      }
+
+      // Kontrollera avstånd till TV
+      const distToTV = camera.position.distanceTo(tvPosition);
+      const interactPrompt = document.getElementById('interactPrompt');
+      
+      if (distToTV < 6) {
+        interactPrompt.style.display = 'block';
+        if (keys.e) {
+          openTVScreen();
+          keys.e = false;
+        }
+      } else {
+        interactPrompt.style.display = 'none';
+      }
+      
+      // Kontrollera avstånd till karaktär
+      if (characterMesh) {
+        const distToChar = camera.position.distanceTo(characterMesh.position);
+        const charInteract = document.getElementById('characterInteract');
+        
+        if (distToChar < 3) {
+          charInteract.style.display = 'block';
+          
+          if (keys.q) {
+            performSlap();
+            keys.q = false;
+          }
+          
+          if (keys.f) {
+            performKiss();
+            keys.f = false;
+          }
+        } else {
+          charInteract.style.display = 'none';
+        }
+      }
+    }
+    
+    function performSlap() {
+      if (isAnimatingSlap || isAnimatingKiss) return;
+      isAnimatingSlap = true;
+      
+      // Beräkna riktning bort från spelaren (mycket kraftfullare!)
+      const awayDirection = new THREE.Vector3(
+        characterMesh.position.x - camera.position.x,
+        0,
+        characterMesh.position.z - camera.position.z
+      ).normalize();
+      
+      // Animera örfil med mycket kraft och ragdoll!
+      const duration = 3000; // Längre animation
+      const startTime = Date.now();
+      const startPosition = characterMesh.position.clone();
+      const startRotation = characterMesh.rotation.clone();
+      const flyDistance = 60; // Flyger 60 enheter bort (var 30)!
+      
+      // Spara initial rotationer för kroppsdelar
+      const initialHeadRotation = characterMesh.head.rotation.clone();
+      const initialLeftArmRotation = characterMesh.leftArm ? characterMesh.leftArm.rotation.clone() : null;
+      const initialRightArmRotation = characterMesh.rightArm ? characterMesh.rightArm.rotation.clone() : null;
+      
+      function animateSlap() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Easing function för realistisk fysik
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        
+        // RAGDOLL EFFEKT - Huvudet snurrar vilt och lossar
+        characterMesh.head.rotation.z = progress * Math.PI * 8 + Math.sin(progress * Math.PI * 12) * 0.5;
+        characterMesh.head.rotation.x = Math.sin(progress * Math.PI * 10) * 1.2;
+        characterMesh.head.rotation.y = Math.cos(progress * Math.PI * 8) * 1.5;
+        
+        // Hela kroppen snurrar kaotiskt i alla riktningar (ragdoll)
+        characterMesh.rotation.x = Math.sin(progress * Math.PI * 3) * Math.PI * 2;
+        characterMesh.rotation.y = startRotation.y + progress * Math.PI * 6;
+        characterMesh.rotation.z = Math.cos(progress * Math.PI * 4) * Math.PI * 1.5;
+        
+        // Flyger bort med extrem kraft!
+        characterMesh.position.x = startPosition.x + awayDirection.x * flyDistance * easeOut;
+        characterMesh.position.z = startPosition.z + awayDirection.z * flyDistance * easeOut;
+        
+        // Hoppar högt upp i luften och faller (parabel-bana)
+        const heightMultiplier = 15; // Mycket högre (var 8)
+        if (progress < 0.4) {
+          // Flyger upp snabbt
+          characterMesh.position.y = (progress / 0.4) * heightMultiplier;
+        } else {
+          // Faller ner med gravitation
+          const fallProgress = (progress - 0.4) / 0.6;
+          characterMesh.position.y = heightMultiplier * (1 - fallProgress * fallProgress);
+        }
+        
+        // Armarna viftar helt kaotiskt (ragdoll)
+        if (characterMesh.leftArm && characterMesh.rightArm) {
+          characterMesh.leftArm.rotation.z = Math.sin(progress * Math.PI * 15) * 2.5;
+          characterMesh.rightArm.rotation.z = -Math.sin(progress * Math.PI * 15) * 2.5;
+          characterMesh.leftArm.rotation.x = Math.cos(progress * Math.PI * 12) * 1.5;
+          characterMesh.rightArm.rotation.x = Math.cos(progress * Math.PI * 12) * 1.5;
+          characterMesh.leftArm.rotation.y = Math.sin(progress * Math.PI * 10) * 1;
+          characterMesh.rightArm.rotation.y = -Math.sin(progress * Math.PI * 10) * 1;
+        }
+        
+        // Händerna snurrar också
+        if (characterMesh.leftHand && characterMesh.rightHand) {
+          characterMesh.leftHand.rotation.x = Math.sin(progress * Math.PI * 20) * 2;
+          characterMesh.rightHand.rotation.x = Math.cos(progress * Math.PI * 20) * 2;
+        }
+        
+        if (progress < 1) {
+          requestAnimationFrame(animateSlap);
+        } else {
+          // Återställ efter animation
+          characterMesh.position.y = 0;
+          characterMesh.head.rotation.copy(initialHeadRotation);
+          characterMesh.rotation.copy(startRotation);
+          characterMesh.rotation.x = 0;
+          characterMesh.rotation.z = 0;
+          if (characterMesh.leftArm && characterMesh.rightArm) {
+            characterMesh.leftArm.rotation.copy(initialLeftArmRotation);
+            characterMesh.rightArm.rotation.copy(initialRightArmRotation);
+          }
+          if (characterMesh.leftHand && characterMesh.rightHand) {
+            characterMesh.leftHand.rotation.set(0, 0, 0);
+            characterMesh.rightHand.rotation.set(0, 0, 0);
+          }
+          isAnimatingSlap = false;
+        }
+      }
+      
+      animateSlap();
+    }
+    
+    function performKiss() {
+      if (isAnimatingSlap || isAnimatingKiss) return;
+      isAnimatingKiss = true;
+      
+      // Animera puss med hjärtan
+      const duration = 2000;
+      const startTime = Date.now();
+      
+      // Skapa hjärtan
+      for (let i = 0; i < 10; i++) {
+        setTimeout(() => {
+          const heartGeometry = new THREE.SphereGeometry(0.15, 8, 8);
+          const heartMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xff69b4,
+            emissive: 0xff1493,
+            emissiveIntensity: 0.5
+          });
+          const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+          heart.position.copy(characterMesh.position);
+          heart.position.y += 2;
+          scene.add(heart);
+          
+          // Flytta hjärtat uppåt
+          const startY = heart.position.y;
+          const animDuration = 1500;
+          const animStart = Date.now();
+          
+          function animateHeart() {
+            const elapsed = Date.now() - animStart;
+            const progress = elapsed / animDuration;
+            
+            if (progress < 1) {
+              heart.position.y = startY + progress * 3;
+              heart.rotation.y += 0.1;
+              heart.scale.set(1 - progress * 0.5, 1 - progress * 0.5, 1 - progress * 0.5);
+              requestAnimationFrame(animateHeart);
+            } else {
+              scene.remove(heart);
+            }
+          }
+          
+          animateHeart();
+        }, i * 200);
+      }
+      
+      function animateKiss() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Karaktären nickar
+        characterMesh.head.rotation.x = Math.sin(progress * Math.PI * 4) * 0.2;
+        
+        // Armarna går upp
+        if (characterMesh.leftArm && characterMesh.rightArm) {
+          characterMesh.leftArm.rotation.z = Math.sin(progress * Math.PI * 2) * 0.5 + 0.3;
+          characterMesh.rightArm.rotation.z = -Math.sin(progress * Math.PI * 2) * 0.5 - 0.3;
+        }
+        
+        if (progress < 1) {
+          requestAnimationFrame(animateKiss);
+        } else {
+          isAnimatingKiss = false;
+          characterMesh.head.rotation.x = 0;
+          if (characterMesh.leftArm && characterMesh.rightArm) {
+            characterMesh.leftArm.rotation.z = 0;
+            characterMesh.rightArm.rotation.z = 0;
+          }
+        }
+      }
+      
+      animateKiss();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      
+      updatePlayer(delta);
+
+      // Animera blommor lätt
+      const time = clock.getElapsedTime();
+      flowers.forEach((flower, index) => {
+        flower.rotation.y = Math.sin(time + index * 0.1) * 0.1;
+        flower.children.forEach((child, childIndex) => {
+          if (childIndex > 0) {
+            child.rotation.z = Math.sin(time * 2 + index * 0.2 + childIndex) * 0.05;
+          }
+        });
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // TV Screen funktionalitet
+    const tvScreen = document.getElementById('tvScreen');
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const closeBtn = document.getElementById('closeTV');
+    const message = document.getElementById('message');
+    const card = document.querySelector('.card');
+    
+    const noTexts = [
+      "Är du säker?",
+      "Vet att du vill svara ja",
+      "Tänk om igen!",
+      "Helt säker?",
+      "Sista chansen!",
+      "Snälla säg ja! 🥺",
+      "Du vet att du vill!",
+      "Varför inte? 💔"
+    ];
+    
+    let noClickCount = 0;
+    let heartInterval;
+    let lastFleeTime = 0;
+
+    function openTVScreen() {
+      tvScreen.classList.add('active');
+      document.exitPointerLock();
+      startHearts();
+    }
+
+    function closeTVScreen() {
+      tvScreen.classList.remove('active');
+      stopHearts();
+      // Återställ card om den har ändrats
+      if (card.innerHTML.includes('Jag älskar dig Dasha')) {
+        card.innerHTML = `
+          <h1>Vill du vara min Valentine? 💕</h1>
+          <div class="button-container">
+            <button id="yesBtn">Såklart jag vill! 💖</button>
+            <button id="noBtn">Nej</button>
+          </div>
+          <div id="message"></div>
+        `;
+        // Återskapa event listeners
+        setupButtons();
+      }
+      renderer.domElement.requestPointerLock();
+    }
+
+    function setupButtons() {
+      const newYesBtn = document.getElementById('yesBtn');
+      const newNoBtn = document.getElementById('noBtn');
+      
+      // Nej-knappen flyr från musen
+      tvScreen.addEventListener('mousemove', (e) => {
+        const btnRect = newNoBtn.getBoundingClientRect();
+        const btnCenterX = btnRect.left + btnRect.width / 2;
+        const btnCenterY = btnRect.top + btnRect.height / 2;
+        
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+        
+        const distX = mouseX - btnCenterX;
+        const distY = mouseY - btnCenterY;
+        const distance = Math.sqrt(distX * distX + distY * distY);
+        
+        // Om musen är inom 150px av knappen, fly!
+        if (distance < 150) {
+          const now = Date.now();
+          
+          // Bara byt text om det gått minst 500ms sedan senaste flykt
+          if (now - lastFleeTime > 500) {
+            if (noClickCount < noTexts.length) {
+              newNoBtn.textContent = noTexts[noClickCount];
+              noClickCount++;
+            } else {
+              noClickCount = 0;
+            }
+            lastFleeTime = now;
+          }
+          
+          const cardRect = card.getBoundingClientRect();
+          
+          const maxX = cardRect.width * 2; // Ökad från btnRect.width - 40
+          const maxY = 400; // Ökad från 200
+          
+          const randomX = (Math.random() - 0.5) * maxX;
+          const randomY = (Math.random() - 0.5) * maxY;
+          
+          newNoBtn.style.left = `calc(50% + ${randomX}px)`;
+          newNoBtn.style.top = `${randomY}px`;
+          newNoBtn.style.transition = 'all 0.2s ease';
+        }
+      });
+      
+      newYesBtn.addEventListener('click', () => {
+        card.innerHTML = '<h1 style="font-size: 48px;">Jag älskar dig Dasha &lt;3 &lt;3 &lt;3</h1>';
+        createConfetti();
+        
+        // Efter 3 sekunder, stäng TV och byt himmel till hjärtan
+        setTimeout(() => {
+          closeTVScreen();
+          changeToHeartSky();
+        }, 3000);
+      });
+    }
+
+    closeBtn.addEventListener('click', closeTVScreen);
+    setupButtons();
+    
+    // Karaktärs-interaktions knappar
+    document.getElementById('slapBtn').addEventListener('click', performSlap);
+    document.getElementById('kissBtn').addEventListener('click', performKiss);
+    
+    function changeToHeartSky() {
+      // Skapa en canvas med hjärthimmel
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 2048;
+      const ctx = canvas.getContext('2d');
+      
+      // Rosa gradient bakgrund
+      const gradient = ctx.createLinearGradient(0, 0, 0, 2048);
+      gradient.addColorStop(0, '#87ceeb');
+      gradient.addColorStop(0.3, '#b0d4f1');
+      gradient.addColorStop(0.6, '#ffb6c1');
+      gradient.addColorStop(1, '#ff69b4');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 2048, 2048);
+      
+      // Rita många hjärtan över hela himlen
+      const heartColors = ['#ff1493', '#ff69b4', '#ff6b9d', '#ffc0cb', '#ff1e56', '#ff4d7d'];
+      
+      for (let i = 0; i < 100; i++) {
+        const x = Math.random() * 2048;
+        const y = Math.random() * 2048;
+        const size = Math.random() * 80 + 40;
+        ctx.font = `bold ${size}px Arial`;
+        ctx.fillStyle = heartColors[Math.floor(Math.random() * heartColors.length)];
+        ctx.globalAlpha = Math.random() * 0.5 + 0.5;
+        ctx.fillText('❤️', x, y);
+      }
+      
+      // Konvertera canvas till textur
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2, 2);
+      
+      // Skapa en skybox med hjärttexturen
+      const skyGeometry = new THREE.SphereGeometry(400, 32, 32);
+      const skyMaterial = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.BackSide
+      });
+      const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+      scene.add(sky);
+      
+      // Ta bort den gamla bakgrunden
+      scene.background = null;
+    }
+    
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = '❤️';
+      heart.style.left = Math.random() * 100 + '%';
+      heart.style.animationDuration = (Math.random() * 3 + 4) + 's';
+      heart.style.fontSize = (Math.random() * 30 + 40) + 'px';
+      
+      heart.addEventListener('click', () => {
+        heart.classList.add('burn');
+        setTimeout(() => heart.remove(), 600);
+      });
+      
+      tvScreen.appendChild(heart);
+      
+      setTimeout(() => {
+        if (heart.parentNode) heart.remove();
+      }, 7000);
+    }
+
+    function startHearts() {
+      heartInterval = setInterval(createHeart, 300);
+    }
+
+    function stopHearts() {
+      clearInterval(heartInterval);
+      document.querySelectorAll('.heart').forEach(h => h.remove());
+    }
+    
+    function createConfetti() {
+      for (let i = 0; i < 100; i++) {
+        setTimeout(() => {
+          const confetti = document.createElement('div');
+          confetti.className = 'confetti';
+          confetti.style.left = '50%';
+          confetti.style.top = '50%';
+          confetti.style.background = ['#ff1e56', '#ffac41', '#ff6b9d', '#c44569'][Math.floor(Math.random() * 4)];
+          confetti.style.transform = `translate(-50%, -50%) rotate(${Math.random() * 360}deg)`;
+          confetti.style.animationDelay = Math.random() * 0.3 + 's';
+          
+          tvScreen.appendChild(confetti);
+          setTimeout(() => confetti.remove(), 3000);
+        }, i * 20);
+      }
+    }
+
+    // Starta spelet
+    init();
+  </script>
+</body>
+</html>
